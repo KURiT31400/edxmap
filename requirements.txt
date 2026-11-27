@@ -1,0 +1,8 @@
+streamlit
+rosettasciio
+sparse
+numpy
+scipy
+matplotlib
+pandas
+xraydb

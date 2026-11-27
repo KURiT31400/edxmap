@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+# Do not publish measurement data
+*.pts
+*.map
+*.img
+*.ASW
+*.asw
+*.APB
+*.apb
