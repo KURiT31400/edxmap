@@ -31,7 +31,7 @@ In the sidebar, choose "Use a local folder" and enter the project folder (the on
 ## Notes
 - `.pts` files are large, so the app reduces the amount of data with spatial downsampling and an energy upper limit.
 - `sparse` (needed to read `.pts`) depends on `numba`. If installation fails on Python 3.13 or newer, use Python 3.12.
-- **Quantification**: Cliff-Lorimer thin-film approximation with a default k-factor of 1.0, i.e. close to an intensity ratio. Enter k-factors for your instrument and conditions. Absorption correction, fluorescence correction and specimen thickness effects are not included; uncertainties are counting statistics only.
+- **Quantification**: Cliff-Lorimer thin-film approximation with a default k-factor of 1.0, i.e. close to an intensity ratio. Enter k-factors for your instrument and conditions (e.g. from standards measured at your accelerating voltage). Absorption correction, fluorescence correction and specimen thickness effects are not included; uncertainties are counting statistics only.
 - The line table is for reference. Peak identification needs more than one line (e.g. the Kα/Kβ ratio), and detector artifacts (Si escape peaks, sum peaks) should be considered.
 - Tested with JEOL Analysis Station data acquired at 120 kV; other detectors and software versions are untested.
 

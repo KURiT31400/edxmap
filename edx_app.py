@@ -96,6 +96,11 @@ PT_ROWS = [
 ]
 FAMILY_LINE = {"K": "Ka1", "L": "La1", "M": "Ma"}  # Representative line of each series
 FAMILY_BETA = {"K": "Kb1", "L": "Lb1"}  # Strongest β line of each series (K: Kβ1, L: Lβ1; M has none), or None
+OVERLAY_COLORS = {
+    "Red": (1.0, 0.0, 0.0), "Green": (0.0, 1.0, 0.0), "Blue": (0.2, 0.3, 1.0), "Yellow": (1.0, 1.0, 0.0),
+    "Magenta": (1.0, 0.0, 1.0), "Cyan": (0.0, 1.0, 1.0), "Orange": (1.0, 0.5, 0.0), "White": (1.0, 1.0, 1.0),
+}
+OVERLAY_COLOR_NAMES = list(OVERLAY_COLORS)
 ELEMENT_OPTIONS = [sy for rw in PT_ROWS for sy in rw if sy and xraydb.atomic_number(sy) >= 5]
 
 
@@ -704,6 +709,54 @@ with tab_spec:
                 st.pyplot(figm)
                 st.download_button("Save element maps (PNG)", fig_bytes(figm), "selected_element_maps.png", "image/png")
                 plt.close(figm)
+
+                # --- Color overlay of the selected elements (up to 5)
+                st.subheader("Color overlay (up to 5 elements)")
+                if len(items) < 2:
+                    st.info("Select two or more elements in the periodic table to overlay them.")
+                else:
+                    titles = [it["title"] for it in items]
+                    ov_sel = st.multiselect(
+                        "Elements to overlay (max 5)", titles, default=titles[: min(3, len(titles))],
+                        max_selections=5, key="ov_sel",
+                        help="Each element is normalized separately and drawn in its own color; the colors are added where elements overlap.",
+                    )
+                    if len(ov_sel) < 1:
+                        st.info("Choose at least one element.")
+                    else:
+                        cc = st.columns(len(ov_sel))
+                        ov_cols = []
+                        for ci_, t_ in enumerate(ov_sel):
+                            ov_cols.append(cc[ci_].selectbox(
+                                t_.split(" (")[0], OVERLAY_COLOR_NAMES, index=ci_ % len(OVERLAY_COLOR_NAMES), key=f"ov_col_{t_}"
+                            ))
+                        o1, o2, o3, o4 = st.columns(4)
+                        ov_sig = o1.slider("Smoothing σ (pixel)", 0.0, 5.0, 1.0, 0.5, key="ov_sig")
+                        ov_hi = o2.slider("Upper percentile", 90.0, 100.0, 99.5, 0.1, key="ov_hi",
+                                          help="Counts above this percentile are shown at full brightness.")
+                        ov_br = o3.slider("Brightness", -0.5, 0.5, 0.0, 0.05, key="ov_br")
+                        ov_ct = o4.slider("Contrast", 0.2, 3.0, 1.0, 0.05, key="ov_ct")
+                        ref_shape = items[0]["data"].shape
+                        comp = np.zeros(ref_shape + (3,))
+                        for t_, cn_ in zip(ov_sel, ov_cols):
+                            d_ = next(it for it in items if it["title"] == t_)["data"].astype(float)
+                            if ov_sig > 0:
+                                d_ = gaussian_filter(d_, ov_sig)
+                            comp += norm_img(d_, 0, ov_hi)[..., None] * np.array(OVERLAY_COLORS[cn_])
+                        comp = np.clip(comp, 0.0, 1.0)
+                        comp = np.clip((comp - 0.5) * ov_ct + 0.5 + ov_br, 0.0, 1.0)
+                        fo, ao = plt.subplots(figsize=(5.5, 5.5))
+                        ao.imshow(comp)
+                        ao.axis("off")
+                        add_scalebar(ao, S["scale"], ref_shape)
+                        ao.set_title("overlay", fontsize=11)
+                        for li_, (t_, cn_) in enumerate(zip(ov_sel, ov_cols)):
+                            ao.text(0.01, 0.99 - 0.055 * li_, t_.split(" (")[0], transform=ao.transAxes, va="top", fontsize=10,
+                                    color=OVERLAY_COLORS[cn_],
+                                    bbox=dict(facecolor="black", alpha=0.55, pad=1.5, edgecolor="none"))
+                        st.pyplot(fo)
+                        st.download_button("Save overlay (PNG)", fig_bytes(fo), "edx_overlay.png", "image/png")
+                        plt.close(fo)
 
         st.divider()
         st.subheader("Manual energy-window map")
